@@ -106,24 +106,20 @@ static void to_zeckendorf(unsigned int value, char *out, size_t out_size) {
         fib[n] = fib[n - 1] + fib[n - 2];
         ++n;
     }
+    /* начинаем с наибольшего fib[i] <= value */
+    int start = n - 1;
+    while (start > 0 && fib[start] > value) {
+        --start;
+    }
     unsigned int rem = value;
-    char digits[64];
-    int k = 0;
-    for (int i = n - 1; i >= 0; --i) {
+    size_t pos = 0;
+    for (int i = start; i >= 0 && pos + 1 < out_size; --i) {
         if (fib[i] <= rem) {
-            digits[k++] = '1';
+            out[pos++] = '1';
             rem -= fib[i];
         } else {
-            digits[k++] = '0';
+            out[pos++] = '0';
         }
-    }
-    /* digits сейчас от старшего к младшему; переворачиваем */
-    size_t pos = 0;
-    for (int i = k - 1; i >= 0 && pos + 1 < out_size; --i) {
-        out[pos++] = digits[i];
-    }
-    if (pos + 1 < out_size) {
-        out[pos++] = '1'; /* завершающая единица */
     }
     out[pos] = '\0';
 }
