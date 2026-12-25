@@ -3,6 +3,7 @@
 #include <string.h>
 #include <ctype.h>
 #include <math.h>
+#include <sys/stat.h>
 
 /* ================= Статус-коды ================= */
 
@@ -60,6 +61,17 @@ static char *next_token(char *p)
     ++p;
     while (is_space_c(*p)) ++p;
     return p;
+}
+
+/* ================= Проверка совпадения файлов ================= */
+
+static int same_file(const char *a, const char *b)
+{
+    struct stat sa, sb;
+    if (stat(a, &sa) == 0 && stat(b, &sb) == 0) {
+        return (sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino);
+    }
+    return strcmp(a, b) == 0;
 }
 
 /* ================= Валидация и парсинг ================= */
@@ -183,7 +195,6 @@ static status_t parse_line(char *line, Employee *emp)
     char *surname_dup = NULL;
     status_t rc;
 
-    /* обрезаем строку и получаем первый токен */
     p = line;
     while (is_space_c(*p)) ++p;
     if (*p == '\0') return ST_ERR_PARSE;
@@ -200,21 +211,17 @@ static status_t parse_line(char *line, Employee *emp)
         return ST_ERR_PARSE;
     }
 
-    /* id */
     rc = parse_id(tok_id, &id_val);
     if (rc != ST_OK) return rc;
 
-    /* name */
     if (!is_valid_name(tok_name)) return ST_ERR_PARSE;
     name_dup = my_strdup(tok_name);
     if (name_dup == NULL) return ST_ERR_MEM;
 
-    /* surname */
     if (!is_valid_name(tok_surname)) { free(name_dup); return ST_ERR_PARSE; }
     surname_dup = my_strdup(tok_surname);
     if (surname_dup == NULL) { free(name_dup); return ST_ERR_MEM; }
 
-    /* salary */
     rc = parse_double(tok_salary, &sal_val);
     if (rc != ST_OK) { free(name_dup); free(surname_dup); return rc; }
 
@@ -326,6 +333,11 @@ int main(int argc, char **argv)
     if (argc != 4) {
         printf("Error: expected 3 arguments\n");
         printf("Usage: prog <input> <-a|/a|-d|/d> <output>\n");
+        return EXIT_FAILURE;
+    }
+
+    if (same_file(argv[1], argv[3])) {
+        printf("Error: input and output are the same file\n");
         return EXIT_FAILURE;
     }
 
